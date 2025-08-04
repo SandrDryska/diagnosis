@@ -1,40 +1,49 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Shadow DOM Diagnostics</title>
+    <title>Shadow DOM Diagnostics V2</title>
 </head>
 <body>
     <script>
-        console.log('[DIAGNOSTICS] Запущен.');
-        
-        // Эта функция ищет родительский элемент, у которого есть Shadow Root
-        function findShadowHost(element) {
-            let current = element;
-            while (current.parentNode) {
-                if (current.parentNode.shadowRoot) {
-                    return current.parentNode; // Найден хост!
+        // Запускаем весь код только после того, как окно полностью загружено.
+        window.onload = function() {
+            console.log('[DIAGNOSTICS V2] Запущен после полной загрузки окна.');
+            
+            function findShadowHost(element) {
+                // Добавлена защитная проверка
+                if (!element) {
+                    console.error('[DIAGNOSTICS V2] window.frameElement не определен. Невозможно найти хост.');
+                    window.parent.postMessage({ type: 'diagnosticResult', payload: { error: 'frameElement is null' } }, '*');
+                    return null;
                 }
-                current = current.parentNode;
+
+                let current = element;
+                while (current.parentNode) {
+                    // Ищем родителя, у которого есть shadowRoot
+                    if (current.parentNode.shadowRoot) {
+                        return current.parentNode; // Найден хост!
+                    }
+                    current = current.parentNode;
+                }
+                return null; // Дошли до верха, хост не найден
             }
-            return null;
-        }
 
-        // `frameElement` - это <iframe>, в котором мы находимся
-        const host = findShadowHost(window.frameElement);
+            // `window.frameElement` теперь гарантированно будет определен
+            const host = findShadowHost(window.frameElement);
 
-        if (host) {
-            const hostInfo = {
-                tagName: host.tagName,
-                id: host.id,
-                className: host.className
-            };
-            console.log('[DIAGNOSTICS] Shadow Host обнаружен:', hostInfo);
-            // Отправляем информацию в Storyline
-            window.parent.postMessage({ type: 'diagnosticResult', payload: hostInfo }, '*');
-        } else {
-            console.log('[DIAGNOSTICS] Не удалось найти Shadow Host над этим iframe.');
-            window.parent.postMessage({ type: 'diagnosticResult', payload: { error: 'Shadow Host not found' } }, '*');
-        }
+            if (host) {
+                const hostInfo = {
+                    tagName: host.tagName,
+                    id: host.id,
+                    className: host.className
+                };
+                console.log('[DIAGNOSTICS V2] Shadow Host обнаружен:', hostInfo);
+                window.parent.postMessage({ type: 'diagnosticResult', payload: hostInfo }, '*');
+            } else {
+                console.log('[DIAGNOSTICS V2] Не удалось найти Shadow Host над этим iframe.');
+                window.parent.postMessage({ type: 'diagnosticResult', payload: { error: 'Shadow Host not found in parent hierarchy' } }, '*');
+            }
+        };
     </script>
 </body>
 </html>
